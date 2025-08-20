@@ -1,0 +1,174 @@
+
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Giro Pescheria v12 (senza login)</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#007acc">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root{--bg:#f7fafc;--primary:#007acc;--muted:#6b7280;--card:#fff;--text:#111827;--ok:#22c55e;--sas:#f59e0b;--danger:#ef4444}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Noto Sans",sans-serif}
+    header{position:sticky;top:0;z-index:5;background:linear-gradient(90deg,var(--primary),#3b82f6);color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    header h1{margin:0;font-size:20px}
+    .container{padding:12px;max-width:1100px;margin:0 auto 90px}
+    .card{background:var(--card);border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 6px 20px rgba(0,0,0,.06)}
+    .btn{font-size:18px;padding:12px;border:0;border-radius:12px;width:100%;margin:6px 0;color:#fff;cursor:pointer}
+    .btn-primary{background:var(--primary)} .btn-ok{background:var(--ok)} .btn-sas{background:var(--sas)} .btn-dark{background:#111827} .btn-danger{background:var(--danger)}
+    nav.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e5e7eb;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:8px;z-index:10}
+    nav.bottom button{font-size:14px;padding:10px 4px;border:0;background:#f3f4f6;border-radius:10px}
+    .grid{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)} .row{display:flex;gap:8px} .row>*{flex:1}
+    input,select,textarea{width:100%;font-size:18px;padding:10px;border-radius:12px;border:2px solid #e5e7eb} textarea{min-height:70px}
+    .muted{color:var(--muted)} .hidden{display:none!important} .product-name{font-size:20px;font-weight:700}
+    .badge{background:#111827;color:#fff;border-radius:8px;padding:4px 8px;font-size:12px}
+    .toast{position:fixed;top:12px;right:12px;background:#111827;color:#fff;padding:12px 16px;border-radius:10px;z-index:50;box-shadow:0 10px 20px rgba(0,0,0,.2)}
+    table{width:100%;border-collapse:collapse;font-size:16px} th,td{border-bottom:1px solid #e5e7eb;padding:8px 6px;text-align:left}
+    .pill{background:#e5efff;color:#1e3a8a;border-radius:9999px;padding:4px 8px;font-size:12px}
+    .progress{width:100%;height:16px;background:#e5e7eb;border-radius:9999px;overflow:hidden}
+    .progress>div{height:100%;background:#22c55e;width:0%}
+    .calc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px} .calc button{padding:14px;font-size:22px;border-radius:12px;border:0;background:#e5e7eb}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Giro Pescheria (v12)</h1>
+    <div><span class="badge">Senza login</span></div>
+  </header>
+
+  <div class="container">
+
+    <!-- Home -->
+    <section id="home">
+      <div class="card">
+        <div class="grid">
+          <button class="btn btn-primary" id="btnNew">➕ Nuovo giro</button>
+          <button class="btn btn-primary" id="btnContinue">▶️ Riprendi ultimo</button>
+        </div>
+        <div class="grid">
+          <button class="btn btn-dark" id="btnSessions">🗂️ Storico giri</button>
+          <button class="btn btn-dark" id="btnAssort">📦 Assortimento</button>
+        </div>
+        <div class="row">
+          <div><div class="muted">Cerca prodotto</div><input id="search" placeholder="Nome, codice o barcode..."></div>
+          <div><div class="muted">Filtro famiglia</div><select id="famFilter"><option value="">Tutte</option></select></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Prodotti attivi</h3>
+        <div id="productList"></div>
+      </div>
+    </section>
+
+    <!-- Giro -->
+    <section id="giro" class="hidden">
+      <div class="card">
+        <div class="row" style="align-items:center">
+          <div class="product-name" id="pName">Prodotto</div>
+          <div style="text-align:right"><span class="muted">UM</span> <span id="pUM" class="badge">kg</span></div>
+        </div>
+        <div class="muted" id="pTipo"></div>
+        <div class="row">
+          <div><div class="muted">Quantità</div><input id="qty" type="number" min="0" step="0.01" value="0"></div>
+          <div><div class="muted">UM (libero)</div><input id="um" placeholder="kg / pz..."></div>
+        </div>
+        <div class="row">
+          <button class="btn btn-ok" id="btnNormal">✅ Quantità normale</button>
+          <button class="btn btn-sas" id="btnSAS">⏳ Scadenza SAS</button>
+        </div>
+        <div id="sasBlock" class="hidden"><div class="muted">Data scadenza SAS</div><input type="date" id="sasDate"></div>
+        <div style="margin-top:6px"><div class="muted">Note (opzionali)</div><textarea id="notes" placeholder="Note..."></textarea></div>
+        <div class="row" style="margin-top:6px">
+          <button class="btn btn-primary" id="btnPrev">⬅️ Indietro</button>
+          <button class="btn btn-primary" id="btnSave">💾 Salva movimento</button>
+          <button class="btn btn-primary" id="btnNext">Avanti ➡️</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Movimenti del prodotto (giro corrente)</h3>
+        <div id="movList"></div>
+      </div>
+      <div class="card">
+        <h3>Calcolatrice</h3>
+        <input id="calcDisplay" readonly value="0" style="font-size:26px;text-align:right;padding:12px;margin-bottom:10px">
+        <div class="calc">
+          <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="del">DEL</button>
+          <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="+">+</button>
+          <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="-">-</button>
+          <button data-k="0">0</button><button data-k=".">.</button><button data-k="=">=</button><button data-k="C">C</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-dark" id="btnMul">×</button>
+          <button class="btn btn-dark" id="btnDiv">÷</button>
+          <button class="btn btn-dark" id="btnSendToQty">↘️ Usa risultato in Quantità</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Riepilogo -->
+    <section id="riepilogo" class="hidden">
+      <div class="card"><h3>Riepilogo giro corrente</h3><div id="summaryStats" class="muted"></div></div>
+      <div class="card"><h3>Per prodotto</h3><div id="summaryTable"></div></div>
+    </section>
+
+    <!-- Storico -->
+    <section id="storico" class="hidden">
+      <div class="card"><h3>Storico giri</h3><div id="sessionList"></div></div>
+    </section>
+
+    <!-- Assortimento -->
+    <section id="assort" class="hidden">
+      <div class="card">
+        <h3>Gestione assortimento (Excel + cloud)</h3>
+        <div class="row">
+          <input id="assSearch" placeholder="Cerca per nome/codice">
+          <select id="assFam"><option value="">Tutte le famiglie</option></select>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" id="btnTemplate">⬇️ Scarica Template Excel</button>
+          <button class="btn btn-dark" id="btnImportExcel">📥 Importa Assortimento (Excel)</button>
+        </div>
+        <input type="file" id="excelFile" accept=".xlsx" class="hidden">
+        <div class="progress"><div id="importProgress"></div></div>
+        <div class="muted" id="importLabel">In attesa…</div>
+        <div id="assTable" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h3>Nuovo / Modifica prodotto</h3>
+        <div class="row"><input id="npName" placeholder="Nome prodotto"><input id="npUM" value="kg" placeholder="UM"></div>
+        <div class="row"><input id="npCode" placeholder="Cod. articolo"><input id="npBarcode" placeholder="Barcode"></div>
+        <div class="row"><input id="npTipo" placeholder="Famiglia"><button class="btn btn-primary" id="npSave">💾 Salva</button></div>
+      </div>
+    </section>
+
+    <!-- Export -->
+    <section id="export" class="hidden">
+      <div class="card"><h3>Esporta</h3>
+        <div class="row"><button class="btn btn-primary" id="btnXLSX">📄 Excel (.xlsx)</button></div>
+      </div>
+    </section>
+
+    <!-- Stato Cloud -->
+    <section id="cloud" class="hidden">
+      <div class="card">
+        <h3>Stato Cloud (stima memoria)</h3>
+        <div id="cloudStats">Calcolo in corso…</div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom">
+    <button data-tab="home">🏠 Home</button>
+    <button data-tab="giro">📝 Giro</button>
+    <button data-tab="storico">🗂️ Storico</button>
+    <button data-tab="assort">📦 Assort.</button>
+    <button data-tab="export">📤 Export</button>
+    <button data-tab="cloud">☁️ Cloud</button>
+  </nav>
+
+  <div id="toast" class="toast hidden">OK</div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
